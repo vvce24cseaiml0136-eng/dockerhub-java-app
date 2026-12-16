@@ -29,31 +29,27 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-credentials',
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_TOKEN'
-                )]) {
-                    bat '''
-                        docker build -t %DOCKER_USER%/dockerhub-java-app:latest .
-                        if errorlevel 1 exit /b 1
-                    '''
-                }
+                bat '''
+                    docker build -t sushmitha416/dockerhub-java-app:latest .
+                    if errorlevel 1 exit /b 1
+                '''
             }
         }
 
-        stage('Docker Hub Push') {
+        stage('Docker Hub Login and Push') {
             steps {
                 withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-credentials',
+                    credentialsId: 'dockerhub-test',
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
                     bat '''
+                        docker logout
+
                         echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
                         if errorlevel 1 exit /b 1
 
-                        docker push %DOCKER_USER%/dockerhub-java-app:latest
+                        docker push sushmitha416/dockerhub-java-app:latest
                         if errorlevel 1 exit /b 1
 
                         docker logout
