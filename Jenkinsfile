@@ -36,28 +36,31 @@ pipeline {
             }
         }
 
-        stage('Docker Hub Login and Push') {
-            steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-credentials',
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_TOKEN'
-                )]) {
-                    bat '''
-                        docker logout
+        
+stage('Docker Hub Login and Push') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-credentials',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_TOKEN'
+        )]) {
+            bat '''
+                docker logout
 
-                        echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
-                        if errorlevel 1 exit /b 1
+                powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$env:DOCKER_TOKEN | docker login --username $env:DOCKER_USER --password-stdin"
 
-                        docker push sushmitha416/dockerhub-java-app:latest
-                        if errorlevel 1 exit /b 1
+                if errorlevel 1 exit /b 1
 
-                        docker logout
-                    '''
-                }
-            }
+                docker push sushmitha416/dockerhub-java-app:latest
+
+                if errorlevel 1 exit /b 1
+
+                docker logout
+            '''
         }
     }
+}
+
 
     post {
         success {
