@@ -1,6 +1,5 @@
 
 pipeline {
-
     agent any
 
     tools {
@@ -22,6 +21,12 @@ pipeline {
             }
         }
 
+        stage('Docker Verification') {
+            steps {
+                bat 'docker version'
+            }
+        }
+
         stage('Docker Build') {
             steps {
                 withCredentials([usernamePassword(
@@ -29,9 +34,7 @@ pipeline {
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
-
                     bat '''
-                        @echo off
                         docker build -t %DOCKER_USER%/dockerhub-java-app:latest .
                         if errorlevel 1 exit /b 1
                     '''
@@ -39,17 +42,14 @@ pipeline {
             }
         }
 
-        stage('Docker Hub Login and Push') {
+        stage('Docker Hub Push') {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-credentials',
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
-
                     bat '''
-                        @echo off
-
                         echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
                         if errorlevel 1 exit /b 1
 
@@ -64,19 +64,16 @@ pipeline {
     }
 
     post {
-
         success {
-            echo 'SUCCESS: Java application built and Docker image pushed to Docker Hub.'
+            echo 'SUCCESS: Java application built and pushed to Docker Hub.'
         }
 
         failure {
-            echo 'FAILURE: Check the Jenkins Console Output.'
+            echo 'FAILURE: Check Jenkins Console Output.'
         }
 
         always {
             echo 'Pipeline execution completed.'
         }
     }
-}
-
 }
